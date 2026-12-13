@@ -1,7 +1,8 @@
 <?xml version="1.0"?>
 <!-- Kraken UAAV: common.xml + messages for the hardware-in-the-loop test.
      PC (simulation) sends the vehicle state, the flight controller runs trajectory + pose controller + NDA
-     and answers with the 9 actuator rates (the 4 tilt rates also drive the real tilt servos). -->
+     and answers with KRAKEN_CONTROL: the actuator setpoints of its actuator layer (the only integrator of the
+     controller output, same setpoints as for the real hardware), the controller rates and the reference. -->
 <mavlink>
   <include>common.xml</include>
   <dialect>0</dialect>
@@ -18,11 +19,12 @@
       <field type="uint8_t" name="flags">Reserved (0).</field>
     </message>
     <message id="43103" name="KRAKEN_CONTROL">
-      <description>Flight controller to PC: result of trajectory + pose controller + allocator for one KRAKEN_STATE.</description>
+      <description>Flight controller to PC: result of trajectory + pose controller + allocator + actuator layer for one KRAKEN_STATE. The simulated actuators follow q_sp.</description>
       <field type="uint64_t" name="time_usec" units="us">Flight controller time when the result was published.</field>
       <field type="uint32_t" name="seq">Sequence number of the KRAKEN_STATE answered.</field>
       <field type="uint32_t" name="fc_latency_us" units="us">Time on the flight controller from reception of the state to publication of the result.</field>
-      <field type="float[9]" name="qd">Actuator rates [fold, tilt 1..4, thrust 1..4] (rad/s, rad/s, N/s).</field>
+      <field type="float[9]" name="q_sp">Actuator setpoints of the actuator layer (kraken_actuators) [fold, tilt 1..4, thrust 1..4] (rad, rad, N); NaN = no valid setpoint (hold).</field>
+      <field type="float[9]" name="qd">Actuator rates of the controller [fold, tilt 1..4, thrust 1..4] (rad/s, rad/s, N/s); NaN where the controller gave a setpoint instead.</field>
       <field type="float[3]" name="p_ref" units="m">Reference position of the onboard trajectory, world frame.</field>
       <field type="float[4]" name="q_ref">Reference attitude quaternion body to world [w, x, y, z].</field>
       <field type="float[4]" name="q_tilt">Measured tilt angles (servo feedback), NaN if unavailable (rad).</field>
