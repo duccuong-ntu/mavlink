@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<!-- Kraken UAAV: common.xml + messages for the hardware-in-the-loop test.
+     PC (simulation) sends the vehicle state, the flight controller runs trajectory + pose controller + NDA
+     and answers with the 9 actuator rates (the 4 tilt rates also drive the real tilt servos). -->
+<mavlink>
+  <include>common.xml</include>
+  <dialect>0</dialect>
+  <messages>
+    <message id="43102" name="KRAKEN_STATE">
+      <description>PC (simulation) to flight controller: state of the vehicle. The flight controller evaluates its own trajectory at time_usec, runs the pose controller and the allocator (NDA), and answers with KRAKEN_CONTROL.</description>
+      <field type="uint64_t" name="time_usec" units="us">Simulation time. The onboard trajectory is evaluated at this time; a time going backwards starts a new run (the start position is latched again).</field>
+      <field type="uint32_t" name="seq">Sequence number, echoed in KRAKEN_CONTROL.</field>
+      <field type="float[3]" name="p" units="m">Position of the body origin, world frame.</field>
+      <field type="float[3]" name="v_b" units="m/s">Linear velocity, body frame.</field>
+      <field type="float[4]" name="q_att">Attitude quaternion body to world [w, x, y, z].</field>
+      <field type="float[3]" name="w_b" units="rad/s">Angular velocity, body frame.</field>
+      <field type="float[9]" name="q">Actuator state [fold, tilt 1..4, thrust 1..4] (rad, rad, N).</field>
+      <field type="uint8_t" name="flags">Reserved (0).</field>
+    </message>
+    <message id="43103" name="KRAKEN_CONTROL">
+      <description>Flight controller to PC: result of trajectory + pose controller + allocator for one KRAKEN_STATE.</description>
+      <field type="uint64_t" name="time_usec" units="us">Flight controller time when the result was published.</field>
+      <field type="uint32_t" name="seq">Sequence number of the KRAKEN_STATE answered.</field>
+      <field type="uint32_t" name="fc_latency_us" units="us">Time on the flight controller from reception of the state to publication of the result.</field>
+      <field type="float[9]" name="qd">Actuator rates [fold, tilt 1..4, thrust 1..4] (rad/s, rad/s, N/s).</field>
+      <field type="float[3]" name="p_ref" units="m">Reference position of the onboard trajectory, world frame.</field>
+      <field type="float[4]" name="q_ref">Reference attitude quaternion body to world [w, x, y, z].</field>
+      <field type="float[4]" name="q_tilt">Measured tilt angles (servo feedback), NaN if unavailable (rad).</field>
+      <field type="float" name="ks">Task scaling of the allocator (1 = wrench rate fully achieved).</field>
+      <field type="uint16_t" name="compute_us" units="us">Time of trajectory + controller + allocation on the flight controller.</field>
+      <field type="uint16_t" name="status">Bit 0: control ran, 2: tilt rates sent to the servos, 3: all 4 servos follow servo_command, 4: a servo is offline or in safety fault, 5: invalid input or result.</field>
+      <field type="uint8_t" name="traj">Onboard trajectory (0 hover, 1 rollover).</field>
+    </message>
+  </messages>
+</mavlink>
